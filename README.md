@@ -1,35 +1,35 @@
 # devops-demo
 
-Small Flask API packaged as a container, with a CI/CD pipeline on GitHub Actions.
-It is a compact example of the workflow: **test → build → scan → publish → deploy**.
+API pequeña en Flask, empaquetada en un contenedor y con un pipeline de CI/CD en GitHub Actions.
+Es un ejemplo compacto del flujo **probar → construir → escanear → publicar → desplegar**.
 
-![CI](../../actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/mafe97/devops-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mafe97/devops-demo/actions/workflows/ci.yml)
 
-## What it shows
+## Qué incluye
 
-| Area | What is in this repo |
+| Área | En este repositorio |
 | --- | --- |
-| Containers | Multi-stage `Dockerfile`, non-root user, `HEALTHCHECK`, `docker-compose.yml` |
-| CI | Lint (`ruff`) and unit tests (`pytest`) on every pull request |
-| Security | Image vulnerability scan with Trivy; the build fails on fixable HIGH/CRITICAL findings |
-| Delivery | Image published to GitHub Container Registry on pushes to `main` |
-| Deploy | Manual workflow that pulls the image on a VPS over SSH and checks `/health` |
+| Contenedores | `Dockerfile` multi-stage, usuario sin privilegios, `HEALTHCHECK` y `docker-compose.yml` |
+| Integración continua | Lint (`ruff`) y pruebas unitarias (`pytest`) en cada pull request y push a `main` |
+| Seguridad | Escaneo de la imagen con Trivy; el pipeline falla ante hallazgos HIGH o CRITICAL que tengan corrección |
+| Entrega | Imagen publicada en GitHub Container Registry con cada push a `main` |
+| Despliegue | Workflow manual que descarga la imagen en un VPS por SSH y verifica `/health` |
 
 ## Endpoints
 
-- `GET /` returns the service name and version.
-- `GET /health` returns `status` and uptime. It is used by the container health check and the deploy step.
+- `GET /` devuelve el nombre del servicio y la versión.
+- `GET /health` devuelve el estado y el tiempo activo. Lo usan el `HEALTHCHECK` y el despliegue.
 
-## Run locally
+## Ejecutar en local
 
 ```bash
-# Without Docker
-python -m venv .venv && source .venv/bin/activate
+# Sin Docker
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest -q
+ruff check . && pytest -q
 python -m app.main            # http://localhost:8000
 
-# With Docker
+# Con Docker
 docker compose up --build
 curl http://localhost:8000/health
 ```
@@ -37,21 +37,21 @@ curl http://localhost:8000/health
 ## Pipeline
 
 ```
-pull request ──► lint + tests
-push to main ──► lint + tests ──► build image ──► Trivy scan ──► smoke test ──► push to GHCR
-manual       ──► deploy.yml  ──► SSH to VPS ──► docker pull/run ──► /health check
+pull request ──► lint + pruebas
+push a main  ──► lint + pruebas ──► construir ──► escaneo Trivy ──► prueba de humo ──► publicar en GHCR
+manual       ──► deploy.yml ──► SSH al VPS ──► docker pull/run ──► verificar /health
 ```
 
-Image tags: the commit SHA (immutable) and `latest`.
+Etiquetas de la imagen: el SHA del commit (inmutable) y `latest`.
 
-## Deploy setup
+## Configurar el despliegue
 
-The manual deploy workflow needs an environment named `production` and these secrets:
-`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`. The VPS needs Docker installed and the
-package visibility set so it can pull `ghcr.io/<owner>/<repo>`.
+El workflow manual necesita un entorno llamado `production` y los secretos `VPS_HOST`, `VPS_USER` y `VPS_SSH_KEY`. El VPS debe tener Docker instalado y permiso para descargar `ghcr.io/mafe97/devops-demo`.
 
-## Possible next steps
+El despliegue todavía no se ha probado contra un servidor real.
 
-- Put the container behind a reverse proxy (Caddy or Nginx) with TLS.
-- Describe the VPS with Terraform and configure it with Ansible.
-- Add metrics and alerts (Prometheus and Grafana).
+## Próximos pasos
+
+- Proxy inverso (Caddy o Nginx) con TLS delante del contenedor.
+- Describir el VPS con Terraform y configurarlo con Ansible.
+- Métricas y alertas con Prometheus y Grafana.

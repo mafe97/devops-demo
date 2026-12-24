@@ -1,0 +1,28 @@
+name: Deploy (manual)
+
+# Manual deploy of the latest image to a VPS over SSH.
+# Needs these repository secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Pull and restart on the VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            docker pull ghcr.io/${{ github.repository }}:latest
+            docker rm -f devops-demo || true
+            docker run -d --name devops-demo --restart unless-stopped \
+              -p 8000:8000 ghcr.io/${{ github.repository }}:latest
+            sleep 3
+            curl -fs http://127.0.0.1:8000/health
